@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Reports - {{ course.name }}</title>
+    <style>
+        :root {
+            --primary-color: #1a73e8;
+            --secondary-color: #f8f9fa;
+            --text-color: #202124;
+            --border-color: #dadce0;
+            --success-color: #0f9d58;
+            --warning-color: #f4b400;
+            --danger-color: #db4437;
+        }
+        
+        body {
+            font-family: 'Roboto', Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 16px 0;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        h1, h2, h3 {
+            margin-top: 0;
+            font-weight: 500;
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .dashboard-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .button {
+            display: inline-block;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 4px;
+            text-decoration: none;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .button:hover {
+            background-color: #0d47a1;
+        }
+        
+        .button-secondary {
+            background-color: #f1f3f4;
+            color: var(--text-color);
+        }
+        
+        .button-secondary:hover {
+            background-color: #d2d5d9;
+        }
+        
+        .attendance-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+        
+        .attendance-table th, 
+        .attendance-table td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .attendance-table th {
+            background-color: var(--secondary-color);
+            font-weight: 500;
+        }
+        
+        .attendance-table tr:hover {
+            background-color: #f1f3f4;
+        }
+        
+        .status-present {
+            color: var(--success-color);
+            font-weight: 500;
+        }
+        
+        .status-absent {
+            color: var(--danger-color);
+            font-weight: 500;
+        }
+        
+        .status-late {
+            color: var(--warning-color);
+            font-weight: 500;
+        }
+        
+        .filters {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .filter-group label {
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        
+        .filter-input {
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: white;
+        }
+        
+        .export-options {
+            margin-top: 16px;
+            display: flex;
+            gap: 12px;
+        }
+        
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .stat-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 8px 0;
+        }
+        
+        .stat-label {
+            color: #5f6368;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-heading {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 16px;
+            }
+            
+            .filters {
+                flex-direction: column;
+            }
+            
+            .attendance-table {
+                font-size: 14px;
+            }
+            
+            .attendance-table th, 
+            .attendance-table td {
+                padding: 8px;
+            }
+        }
+        
+        /* Flash messages */
+        .flash-messages {
+            margin-bottom: 20px;
+        }
+        
+        .flash-message {
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin-bottom: 12px;
+        }
+        
+        .flash-success {
+            background-color: #e6f4ea;
+            color: var(--success-color);
+        }
+        
+        .flash-error {
+            background-color: #fce8e6;
+            color: var(--danger-color);
+        }
+        
+        .flash-info {
+            background-color: #e8f0fe;
+            color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1>Attendance System</h1>
+            <a href="{{ url_for('teacher_dashboard') }}" class="button button-secondary">Dashboard</a>
+        </div>
+    </div>
+    
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        <div class="card">
+            <div class="dashboard-heading">
+                <h2>Attendance Reports: {{ course.name }}</h2>
+                <a href="{{ url_for('qr_attendance', course_id=course.id) }}" class="button">Take Attendance</a>
+            </div>
+            
+            <div class="filters">
+                <div class="filter-group">
+                    <label for="date-filter">Filter by Date</label>
+                    <input type="date" id="date-filter" class="filter-input">
+                </div>
+                <div class="filter-group">
+                    <label for="status-filter">Filter by Status</label>
+                    <select id="status-filter" class="filter-input">
+                        <option value="">All</option>
+                        <option value="present">Present</option>
+                        <option value="absent">Absent</option>
+                        <option value="late">Late</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="student-filter">Filter by Student</label>
+                    <input type="text" id="student-filter" class="filter-input" placeholder="Type student name...">
+                </div>
+                <div class="filter-group" style="align-self: flex-end;">
+                    <button id="apply-filters" class="button">Apply Filters</button>
+                </div>
+            </div>
+            
+            <div class="summary-stats">
+                <div class="stat-card">
+                    <div class="stat-label">Total Records</div>
+                    <div class="stat-value">{{ attendance_records|length }}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Present</div>
+                    <div class="stat-value">{{ attendance_records|selectattr('status', 'equalto', 'present')|list|length }}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Absent</div>
+                    <div class="stat-value">{{ attendance_records|selectattr('status', 'equalto', 'absent')|list|length }}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Attendance Rate</div>
+                    {% set present_count = attendance_records|selectattr('status', 'equalto', 'present')|list|length %}
+                    {% set total = attendance_records|length %}
+                    <div class="stat-value">{{ ((present_count / total) * 100)|round(1) if total > 0 else 0 }}%</div>
+                </div>
+            </div>
+            
+            <table class="attendance-table" id="attendance-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>Status</th>
+                        <th>Marking Time</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in attendance_records %}
+                    <tr>
+                        <td>{{ record.date }}</td>
+                        <td>{{ record.student_number }}</td>
+                        <td>{{ record.student_name }}</td>
+                        <td class="status-{{ record.status }}">{{ record.status|title }}</td>
+                        <td>{{ record.created_at.strftime('%H:%M:%S') if record.created_at else 'N/A' }}</td>
+                        <td>{{ record.remarks or 'N/A' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 24px;">No attendance records found</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            <div class="export-options">
+                <button class="button button-secondary" id="export-csv">Export as CSV</button>
+                <button class="button button-secondary" id="export-pdf">Export as PDF</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Filter functionality
+        document.getElementById('apply-filters').addEventListener('click', function() {
+            const dateFilter = document.getElementById('date-filter').value;
+            const statusFilter = document.getElementById('status-filter').value;
+            const studentFilter = document.getElementById('student-filter').value.toLowerCase();
+            
+            const rows = document.querySelectorAll('#attendance-table tbody tr');
+            
+            rows.forEach(row => {
+                const date = row.cells[0].textContent;
+                const status = row.cells[3].textContent.toLowerCase();
+                const studentName = row.cells[2].textContent.toLowerCase();
+                
+                const dateMatch = !dateFilter || date === dateFilter;
+                const statusMatch = !statusFilter || status === statusFilter.toLowerCase();
+                const studentMatch = !studentFilter || studentName.includes(studentFilter);
+                
+                if (dateMatch && statusMatch && studentMatch) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+        
+        // CSV Export functionality
+        document.getElementById('export-csv').addEventListener('click', function() {
+            const table = document.getElementById('attendance-table');
+            let csv = [];
+            
+            // Get headers
+            const headers = [];
+            for (let j = 0; j < table.rows[0].cells.length; j++) {
+                headers.push(table.rows[0].cells[j].textContent);
+            }
+            csv.push(headers.join(','));
+            
+            // Get visible rows
+            for (let i = 1; i < table.rows.length; i++) {
+                if (table.rows[i].style.display !== 'none') {
+                    const row = [];
+                    for (let j = 0; j < table.rows[i].cells.length; j++) {
+                        row.push('"' + table.rows[i].cells[j].textContent.replace(/"/g, '""') + '"');
+                    }
+                    csv.push(row.join(','));
+                }
+            }
+            
+            // Download CSV
+            const csvContent = "data:text/csv;charset=utf-8," + csv.join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "attendance_report_{{ course.name }}.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+        
+        // PDF Export functionality would require a library like jsPDF
+        // This is a placeholder that would need to be implemented
+        document.getElementById('export-pdf').addEventListener('click', function() {
+            alert('PDF export functionality would be implemented with a library like jsPDF');
+        });
+    </script>
+</body>
+</html>

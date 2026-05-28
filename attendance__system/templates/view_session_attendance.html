@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Session Attendance</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+        
+        .session-info {
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .info-item {
+            margin-bottom: 10px;
+        }
+        
+        .info-label {
+            font-weight: bold;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        .info-value {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .attendance-stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            flex: 1;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        
+        .present-card {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .absent-card {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .rate-card {
+            background-color: #cce5ff;
+            color: #004085;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+        
+        .btn {
+            padding: 10px 15px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: background-color 0.3s;
+        }
+        
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn-sm {
+            padding: 6px 10px;
+            font-size: 14px;
+        }
+        
+        .attendance-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .attendance-table th,
+        .attendance-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e1e1e1;
+        }
+        
+        .attendance-table th {
+            background-color: #f8f9fa;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        
+        .attendance-table tr:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .status-present {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status-absent {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status-pending {
+            background-color: #fff3cd;
+            color: #856404;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .filter-bar {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            align-items: center;
+        }
+        
+        .filter-label {
+            font-weight: bold;
+            margin-right: 5px;
+        }
+        
+        .filter-select {
+            padding: 6px 10px;
+            border-radius: 4px;
+            border: 1px solid #ced4da;
+        }
+        
+        .filter-btn {
+            margin-left: auto;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Session Attendance Details</h1>
+            <a href="{{ url_for('teacher_dashboard') }}" class="btn">Back to Dashboard</a>
+        </div>
+        
+        <div class="session-info">
+            <h2>{{ session.course_name }} - QR Attendance Session</h2>
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Date</div>
+                    <div class="info-value">{{ session.date }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Session ID</div>
+                    <div class="info-value">{{ session.id }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Attendance Code</div>
+                    <div class="info-value">{{ session.attendance_code }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Status</div>
+                    <div class="info-value">
+                        {% if session.is_active %}
+                            <span class="status-present">Active</span>
+                        {% else %}
+                            <span class="status-absent">Expired</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="attendance-stats">
+            <div class="stat-card present-card">
+                <div class="info-label">Present</div>
+                <div class="stat-value">{{ present_count }}</div>
+            </div>
+            <div class="stat-card absent-card">
+                <div class="info-label">Absent</div>
+                <div class="stat-value">{{ absent_count }}</div>
+            </div>
+            <div class="stat-card rate-card">
+                <div class="info-label">Attendance Rate</div>
+                <div class="stat-value">{{ attendance_rate }}%</div>
+            </div>
+        </div>
+        
+        <div class="filter-bar">
+            <div>
+                <span class="filter-label">Show:</span>
+                <select id="status-filter" class="filter-select">
+                    <option value="all">All Students</option>
+                    <option value="present">Present Only</option>
+                    <option value="absent">Absent Only</option>
+                </select>
+            </div>
+            <div>
+                <span class="filter-label">Sort by:</span>
+                <select id="sort-filter" class="filter-select">
+                    <option value="name">Name</option>
+                    <option value="id">Student ID</option>
+                    <option value="status">Attendance Status</option>
+                    <option value="time">Check-in Time</option>
+                </select>
+            </div>
+            <div class="filter-btn">
+                <a href="{{ url_for('take_attendance', course_id=session.course_id, session_id=session.id) }}" class="btn btn-sm">Add Manual Attendance</a>
+            </div>
+        </div>
+        
+        <div class="attendance-list">
+            <table class="attendance-table">
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Name</th>
+                        <th>Status</th>
+                        <th>Check-in Time</th>
+                        <th>Method</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in attendance_records %}
+                    <tr class="student-row {{ record.status }}">
+                        <td>{{ record.student_id }}</td>
+                        <td>{{ record.student_name }}</td>
+                        <td>
+                            {% if record.status == 'present' %}
+                                <span class="status-present">Present</span>
+                            {% elif record.status == 'manual' %}
+                                <span class="status-present">Present (Manual)</span>
+                            {% else %}
+                                <span class="status-absent">Absent</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ record.check_in_time if record.check_in_time else 'N/A' }}</td>
+                        <td>{{ record.method }}</td>
+                        <td>
+                            <a href="#" class="btn btn-sm toggle-status" data-student-id="{{ record.id }}">
+                                {% if record.status == 'present' or record.status == 'manual' %}
+                                    Mark Absent
+                                {% else %}
+                                    Mark Present
+                                {% endif %}
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="action-buttons">
+            <a href="{{ url_for('export_attendance', session_id=session.id) }}" class="btn">Export Attendance</a>
+            <a href="{{ url_for('send_absence_notifications', session_id=session.id) }}" class="btn">Notify Absent Students</a>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const statusFilter = document.getElementById('status-filter');
+            const sortFilter = document.getElementById('sort-filter');
+            const studentRows = document.querySelectorAll('.student-row');
+            
+            // Filter students by status
+            statusFilter.addEventListener('change', function() {
+                const status = this.value;
+                
+                studentRows.forEach(row => {
+                    if (status === 'all') {
+                        row.style.display = '';
+                    } else if (status === 'present' && (row.classList.contains('present') || row.classList.contains('manual'))) {
+                        row.style.display = '';
+                    } else if (status === 'absent' && row.classList.contains('absent')) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            });
+            
+            // Toggle student attendance status
+            const toggleButtons = document.querySelectorAll('.toggle-status');
+            toggleButtons.forEach(button => {
+                button.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const studentId = this.getAttribute('data-student-id');
+                    const sessionId = '{{ session.id }}';
+                    
+                    // Send request to update attendance status
+                    fetch('/api/toggle-attendance-status', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            student_id: studentId,
+                            session_id: sessionId
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Reload page to show updated status
+                            window.location.reload();
+                        } else {
+                            alert('Failed to update attendance status: ' + data.message);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('An error occurred while updating attendance status');
+                    });
+                });
+            });
+            
+            // Sort functionality would be implemented here
+            // This would require additional JavaScript to sort the table rows
+        });
+    </script>
+</body>
+</html>

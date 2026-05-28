@@ -1,0 +1,50 @@
+<!-- manual-attendance.html -->
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container">
+    <h2>Mark Attendance</h2>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <div class="card">
+        <div class="card-body">
+            <form method="POST">
+                <div class="form-group">
+                    <label for="student_id">Student ID:</label>
+                    <input type="text" id="student_id" name="student_id" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="attendance_code">Attendance Code:</label>
+                    <input type="text" id="attendance_code" name="attendance_code" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="session_id">Session ID (optional):</label>
+                    <input type="text" id="session_id" name="session_id" class="form-control">
+                    <small class="form-text text-muted">Only required if provided in the QR code</small>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Mark Attendance</button>
+            </form>
+        </div>
+    </div>
+    
+    <div class="mt-4">
+        <h4>How to use:</h4>
+        <ol>
+            <li>Scan the QR code provided by your teacher</li>
+            <li>Enter the data from the QR code in the fields above</li>
+            <li>Format of QR code: ATTCODE|code|session_id|course_name</li>
+            <li>You only need to enter the code and session_id</li>
+        </ol>
+    </div>
+</div>
+{% endblock %}

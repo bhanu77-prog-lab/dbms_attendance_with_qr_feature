@@ -1,0 +1,80 @@
+erDiagram
+    ADMINS {
+        int id PK
+        varchar admin_id UK
+        varchar name
+        varchar email UK
+        varchar password
+        timestamp created_at
+    }
+    
+    TEACHERS {
+        int id PK
+        varchar teacher_id UK
+        varchar name
+        varchar email UK
+        varchar password
+        varchar department
+        timestamp created_at
+    }
+    
+    STUDENTS {
+        int id PK
+        varchar student_id UK
+        varchar name
+        varchar email UK
+        varchar password
+        varchar department
+        int semester
+        varchar section
+        timestamp created_at
+    }
+    
+    COURSES {
+        int id PK
+        varchar course_code UK
+        varchar course_name
+        varchar department
+        int semester
+        int teacher_id FK
+    }
+    
+    MARKS {
+        int id PK
+        int student_id FK
+        int course_id FK
+        float Iat1_marks
+        float Iat2_marks
+        float Assignment1_marks
+        float Assignment2_marks
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    ATTENDANCE {
+        int id PK
+        int student_id FK
+        int course_id FK
+        date date
+        enum status
+        int marked_by FK
+        text remarks
+        timestamp created_at
+    }
+    
+    TEACHER_SEMESTERS {
+        int id PK
+        int teacher_id FK
+        int semester
+        timestamp created_at
+    }
+    
+    TEACHERS ||--o{ COURSES : teaches
+    TEACHERS ||--o{ TEACHER_SEMESTERS : assigned_to
+    TEACHERS ||--o{ ATTENDANCE : marks
+    
+    STUDENTS ||--o{ MARKS : receives
+    STUDENTS ||--o{ ATTENDANCE : has
+    
+    COURSES ||--o{ MARKS : evaluated_in
+    COURSES ||--o{ ATTENDANCE : recorded_for

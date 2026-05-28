@@ -1,0 +1,199 @@
+<!-- attendance-form.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark Attendance</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 500px;
+            width: 90%;
+            margin: 20px;
+            padding: 30px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        h1, h2 {
+            color: #2c3e50;
+            text-align: center;
+        }
+        .course-info {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .alert {
+            padding: 12px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input[type="text"]:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.25);
+        }
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        .timer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+        .code-display {
+            text-align: center;
+            padding: 15px;
+            background-color: #f0f8ff;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            border: 1px dashed #3498db;
+        }
+        .code-value {
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: #3498db;
+        }
+        .manual-link {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        .manual-link a {
+            color: #3498db;
+            text-decoration: none;
+        }
+        .manual-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Mark Attendance</h1>
+        
+        <div class="course-info">
+            <h2>{{ course_name }}</h2>
+        </div>
+        
+        {% if error %}
+        <div class="alert alert-error">
+            {{ error }}
+        </div>
+        {% endif %}
+        
+        <div class="code-display">
+            <p>Attendance Code:</p>
+            <div class="code-value">{{ attendance_code }}</div>
+        </div>
+        
+        <form method="POST" action="{{ url_for('attendance_page', session_id=session_id) }}">
+            <div class="form-group">
+                <label for="student_id">Enter Your Student ID:</label>
+                <input type="text" id="student_id" name="student_id" required autofocus>
+            </div>
+            
+            <button type="submit" class="btn">Submit Attendance</button>
+        </form>
+        
+        <div class="timer">
+            <p>This attendance session will expire soon. Please submit your information quickly.</p>
+            <div id="timer-display">Checking session status...</div>
+        </div>
+        
+        <div class="manual-link">
+            <a href="{{ url_for('manual_attendance') }}">Having trouble? Try manual attendance entry</a>
+        </div>
+    </div>
+
+    <script>
+        // Function to check if the session is still valid
+        function checkSessionStatus() {
+            fetch('/api/check-session/{{ session_id }}')
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.valid) {
+                        // Session expired - reload to show error
+                        window.location.reload();
+                    } else {
+                        // Calculate time remaining
+                        const expiresAt = new Date(data.expires_at);
+                        const now = new Date();
+                        const timeRemaining = Math.max(0, Math.floor((expiresAt - now) / 1000));
+                        
+                        // Update timer display
+                        const minutes = Math.floor(timeRemaining / 60);
+                        const seconds = timeRemaining % 60;
+                        document.getElementById('timer-display').innerText = 
+                            `Time remaining: ${minutes}m ${seconds}s`;
+                        
+                        // Check again in 5 seconds
+                        if (timeRemaining > 0) {
+                            setTimeout(checkSessionStatus, 5000);
+                        } else {
+                            window.location.reload(); // Reload when expired
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error checking session status:', error);
+                    document.getElementById('timer-display').innerText = 
+                        'Unable to check session status';
+                });
+        }
+        
+        // Start checking session status when page loads
+        document.addEventListener('DOMContentLoaded', checkSessionStatus);
+    </script>
+</body>
+</html>

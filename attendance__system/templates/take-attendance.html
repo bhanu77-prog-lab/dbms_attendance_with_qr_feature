@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Take Attendance - {{ course.course_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <style>
+        /* Additional styles for QR integration */
+        .attendance-options {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .attendance-option {
+            flex: 1;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #e1e1e1;
+        }
+        
+        .attendance-option.active {
+            border-color: #3498db;
+            background-color: #e8f4fd;
+        }
+        
+        .attendance-option h3 {
+            margin-top: 0;
+        }
+        
+        .session-info {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #f0f8ff;
+            border-radius: 4px;
+            border-left: 3px solid #3498db;
+        }
+        
+        .session-info p {
+            margin: 5px 0;
+        }
+        
+        .attendance-tabs {
+            display: flex;
+            border-bottom: 1px solid #e1e1e1;
+            margin-bottom: 20px;
+        }
+        
+        .attendance-tab {
+            padding: 10px 15px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            border-bottom: none;
+            margin-right: 5px;
+        }
+        
+        .attendance-tab.active {
+            border-color: #e1e1e1;
+            border-top-left-radius: 4px;
+            border-top-right-radius: 4px;
+            background-color: white;
+            margin-bottom: -1px;
+            border-bottom: 1px solid white;
+            font-weight: bold;
+        }
+        
+        .qr-controls {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status-present {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-absent {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status-late {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .qr-badge {
+            background-color: #e8f4fd;
+            color: #2c3e50;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header class="dashboard-header">
+            <h1>Take Attendance - {{ course.course_name }}</h1>
+            <a href="{{ url_for('teacher_dashboard') }}" class="btn">Back to Dashboard</a>
+        </header>
+
+        <main class="dashboard-content">
+            <!-- Attendance Method Tabs -->
+            <div class="attendance-tabs">
+                <div class="attendance-tab active" onclick="switchTab('manual')">Manual Entry</div>
+                <div class="attendance-tab" onclick="switchTab('qr')">QR Session</div>
+            </div>
+            
+            <!-- QR Session Information (initially hidden) -->
+            <div id="qr-container" style="display: none;">
+                {% if active_session %}
+                <div class="session-info">
+                    <h3>Active QR Session</h3>
+                    <p><strong>Session ID:</strong> {{ active_session.id }}</p>
+                    <p><strong>Date:</strong> {{ active_session.date }}</p>
+                    <p><strong>Code:</strong> {{ active_session.attendance_code }}</p>
+                    <p><strong>Status:</strong> 
+                        {% if active_session.is_active %}
+                        <span class="status-badge status-present">Active</span>
+                        {% else %}
+                        <span class="status-badge status-absent">Expired</span>
+                        {% endif %}
+                    </p>
+                    <p><strong>Attendance:</strong> {{ active_session.attendance_count }}/{{ active_session.total_students }} ({{ active_session.attendance_percentage }}%)</p>
+                </div>
+                <div class="qr-controls">
+                    <a href="{{ url_for('view_qr', session_id=active_session.id) }}" class="btn">View QR Code</a>
+                    <a href="{{ url_for('export_attendance', session_id=active_session.id) }}" class="btn">Export Data</a>
+                    {% if active_session.is_active %}
+                    <a href="{{ url_for('close_qr_session', session_id=active_session.id) }}" class="btn">Close Session</a>
+                    {% endif %}
+                </div>
+                {% else %}
+                <p>No active QR session for this course. Would you like to create one?</p>
+                <a href="{{ url_for('generate_qr', course_id=course.id) }}" class="btn">Generate QR Code</a>
+                {% endif %}
+                
+                {% if qr_sessions %}
+                <h3>Recent QR Sessions</h3>
+                <table class="attendance-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Code</th>
+                            <th>Status</th>
+                            <th>Attendance</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for session in qr_sessions %}
+                        <tr>
+                            <td>{{ session.date }}</td>
+                            <td>{{ session.attendance_code }}</td>
+                            <td>
+                                {% if session.is_active %}
+                                <span class="status-badge status-present">Active</span>
+                                {% else %}
+                                <span class="status-badge status-absent">Expired</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ session.attendance_count }}/{{ session.total_students }} ({{ session.attendance_percentage }}%)</td>
+                            <td>
+                                <a href="{{ url_for('view_session_attendance', session_id=session.id) }}" class="btn">View</a>
+                                <a href="{{ url_for('export_attendance', session_id=session.id) }}" class="btn">Export</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+            </div>
+            
+            <!-- Manual Attendance Form -->
+            <div id="manual-container">
+                <form method="POST" class="attendance-form">
+                    <div class="form-group">
+                        <label for="date">Date:</label>
+                        <input type="date" id="date" name="date" required value="{{ today }}">
+                        {% if session_id %}
+                        <input type="hidden" name="session_id" value="{{ session_id }}">
+                        <span class="qr-badge">QR Session: {{ attendance_code }}</span>
+                        {% endif %}
+                    </div>
+
+                    <table class="attendance-table">
+                        <thead>
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Status</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                            <tr>
+                                <td>
+                                    {{ student.student_id }}
+                                    <input type="hidden" name="student_id[]" value="{{ student.id }}">
+                                </td>
+                                <td>{{ student.name }}</td>
+                                <td>
+                                    <select name="attendance[]" required>
+                                        <option value="present" {% if student.id in present_students %}selected{% endif %}>Present</option>
+                                        <option value="absent" {% if student.id not in present_students %}selected{% endif %}>Absent</option>
+                                        <option value="late">Late</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="text" name="remarks[]" placeholder="Optional remarks" value="{{ attendance_remarks.get(student.id, '') }}">
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <button type="submit" class="btn">Submit Attendance</button>
+                    
+                    {% if not session_id %}
+                    <div class="attendance-options">
+                        <div class="attendance-option">
+                            <h3>Use QR Attendance</h3>
+                            <p>Generate a QR code for students to scan and mark their attendance automatically.</p>
+                            <a href="{{ url_for('qr_attendance', course_id=course.id) }}" class="btn">Generate QR Code</a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+        </main>
+    </div>
+    
+    <script>
+        function switchTab(tabName) {
+            // Update tab styling
+            document.querySelectorAll('.attendance-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected content
+            if (tabName === 'manual') {
+                document.getElementById('manual-container').style.display = 'block';
+                document.getElementById('qr-container').style.display = 'none';
+                document.querySelectorAll('.attendance-tab')[0].classList.add('active');
+            } else {
+                document.getElementById('manual-container').style.display = 'none';
+                document.getElementById('qr-container').style.display = 'block';
+                document.querySelectorAll('.attendance-tab')[1].classList.add('active');
+            }
+        }
+        
+        // Initialize page based on URL parameter if exists
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const mode = urlParams.get('mode');
+            if (mode === 'qr') {
+                switchTab('qr');
+            }
+        });
+    </script>
+</body>
+</html>

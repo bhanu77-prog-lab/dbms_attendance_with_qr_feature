@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="dashboard-header">
+            <h1>Welcome, {{ current_user.name }}</h1>
+            <a href="{{ url_for('logout') }}" class="btn">Logout</a>
+        </header>
+
+        <main class="dashboard-content">
+            {% if role == 'teacher' %}
+                <section class="teacher-section">
+                    <h2>Your Courses</h2>
+                    {% if courses %}
+                        <div class="courses-grid">
+                            {% for course in courses %}
+                                <div class="course-card">
+                                    <h3>{{ course.course_name }}</h3>
+                                    <p>Code: {{ course.course_code }}</p>
+                                    <p>Department: {{ course.department }}</p>
+                                    <p>Semester: {{ course.semester }}</p>
+                                    <a href="#" class="btn">Take Attendance</a>
+                                    <a href="#" class="btn">View Records</a>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p>No courses assigned.</p>
+                    {% endif %}
+                </section>
+            {% elif role == 'student' %}
+                <section class="student-section">
+                    <h2>Attendance Summary</h2>
+                    {% if attendance_summary %}
+                        <div class="courses-grid">
+                            {% for course in attendance_summary %}
+                                <div class="course-card">
+                                    <h3>{{ course.course_name }}</h3>
+                                    <p>Total Classes: {{ course.total_classes }}</p>
+                                    <p>Attended: {{ course.present_count }}</p>
+                                    {% set attendance_percentage = (course.present_count / course.total_classes * 100) if course.total_classes > 0 else 0 %}
+                                    <p>Attendance: {{ "%.1f"|format(attendance_percentage) }}%</p>
+                                    
+                                    <a href="#" class="btn">View Details</a>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p>No attendance records found.</p>
+                    {% endif %}
+                </section>
+            {% endif %}
+        </main>
+    </div>
+</body>
+</html>
